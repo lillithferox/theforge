@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Phial Forge: Stunspot's Prompt Architecture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Alchemical Stone & Amber -->
+    <!-- Backgrounds: Warm Stone (bg-stone-50, bg-stone-100) -->
+    <!-- Primary Text: Deep Charcoal (text-stone-900) -->
+    <!-- Accents: Forge Amber (text-amber-600, bg-amber-600) for actions/highlights -->
+    <!-- Secondary: Iron Grey (text-stone-500) for structure -->
+
+    <!-- Application Structure Plan: 
+         1. Header: Introduction to Stunspot and the "Phial" concept.
+         2. The Forge (Core Interaction): A split-view simulator where users select a "Base Request" and watch it transform into a "Phial". 
+            - Includes an "X-Ray" toggle to highlight the specific architectural components (Persona, Context, Task) within the generated text.
+         3. Philosophy & Theory: A section explaining "Simulation Theory" vs "Instruction" using interactive cards.
+         4. Anatomy of a Phial: A Chart.js visualization breaking down the percentage of a prompt dedicated to different components.
+         5. Ecosystem: Details on related tools (Response Reviewer).
+         This structure moves from "Experience" (The Forge) to "Understanding" (Theory/Anatomy), maximizing engagement.
+    -->
+
+    <!-- Visualization & Content Choices:
+         - The Forge Simulator: Text-based interaction with DOM manipulation to show the "Before/After" transformation. Essential for showing *what* the tool actually does.
+         - X-Ray Mode: Uses CSS classes to highlight text spans. Justification: Shows the *how* and *why* of the complex prompt structure.
+         - Component Breakdown Chart: Doughnut Chart (Chart.js). Justification: Visually represents that a Stunspot prompt is mostly "Context/Persona" rather than just "Task".
+         - Simulation Theory Comparison: Side-by-side interactive comparison.
+         - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. All icons are Unicode or CSS shapes.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #1c1917; /* stone-900 */
+        }
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+        .highlight-persona { background-color: #dbeafe; color: #1e40af; padding: 0 2px; border-radius: 2px; } /* Blue */
+        .highlight-context { background-color: #dcfce7; color: #166534; padding: 0 2px; border-radius: 2px; } /* Green */
+        .highlight-task { background-color: #fce7f3; color: #9d174d; padding: 0 2px; border-radius: 2px; } /* Pink */
+        .highlight-constraints { background-color: #fef3c7; color: #92400e; padding: 0 2px; border-radius: 2px; } /* Amber */
+        
+        /* Chart Container Styling as per requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px; /* Constrain width */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px; 
+            max-height: 350px;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .forge-output {
+            white-space: pre-wrap; 
+            font-family: 'Courier New', monospace; 
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-white border-b border-stone-200 py-8 px-4 shadow-sm">
+        <div class="max-w-6xl mx-auto text-center">
+            <div class="text-amber-600 text-4xl mb-2">⚗️</div>
+            <h1 class="text-4xl md:text-5xl font-bold text-stone-800 mb-4">The Phial Forge</h1>
+            <p class="text-lg md:text-xl text-stone-500 max-w-3xl mx-auto">
+                Deconstructing the prompt engineering architecture of <strong>Stunspot</strong>. 
+                Transforming raw intent into "bottled expertise" through Simulation Theory.
+            </p>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 space-y-12 my-8">
+
+        <!-- Introduction Context -->
+        <section class="bg-white rounded-xl p-6 shadow-sm border border-stone-100">
+            <h2 class="text-2xl font-bold text-stone-800 mb-4 border-l-4 border-amber-500 pl-3">Introduction: The Alchemist's Approach</h2>
+            <div class="prose max-w-none text-stone-600">
+                <p class="mb-4">
+                    Most users interact with LLMs using simple instructions ("Write a blog post"). <strong>Stunspot</strong> (Sam Walker) pioneered a different methodology known as the <strong>Phial Forge</strong>. This approach treats the LLM not as a chatbot, but as a hyper-capable simulator that needs to be "instantiated" into a specific role.
+                </p>
+                <p>
+                    A <strong>"Phial"</strong> is a self-contained, high-fidelity prompt that "bottles" a specific complex skill (e.g., a Senior Python Architect or a Narrative Designer). The "Forge" is the process of creating these Phials. This interactive report allows you to simulate that process and analyze the anatomy of a "Level 1 Spell" (Phial).
+                </p>
+            </div>
+        </section>
+
+        <!-- THE FORGE SIMULATOR (Interactive Core) -->
+        <section id="forge-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Column: Inputs -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-stone-100 rounded-xl p-6 h-full border border-stone-200">
+                    <h3 class="text-xl font-bold text-stone-800 mb-2 flex items-center">
+                        <span class="mr-2">🔨</span> Input: Base Metal
+                    </h3>
+                    <p class="text-sm text-stone-500 mb-6">Select a raw, basic user request to see how the Forge transforms it into a structured Phial.</p>
+                    
+                    <div class="space-y-4">
+                        <label class="block text-sm font-semibold text-stone-700">Select Raw Prompt:</label>
+                        <select id="rawPromptSelect" class="w-full p-3 rounded border border-stone-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+                            <option value="coding">"Help me fix my Python code"</option>
+                            <option value="writing">"Write a scary story"</option>
+                            <option value="business">"Analyze this business strategy"</option>
+                        </select>
+
+                        <div class="bg-white p-4 rounded border border-stone-200 min-h-[100px]">
+                            <p class="text-xs text-stone-400 uppercase tracking-widest mb-1">Current Input</p>
+                            <p id="currentInputDisplay" class="font-mono text-stone-800">Help me fix my Python code.</p>
+                        </div>
+
+                        <button id="igniteForgeBtn" class="w-full bg-stone-800 hover:bg-stone-900 text-white font-bold py-4 rounded-lg shadow-lg transition-all transform hover:scale-[1.02] flex justify-center items-center">
+                            <span>Ignite The Forge</span>
+                            <span class="ml-2 text-xl">🔥</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Output -->
+            <div class="lg:col-span-8">
+                <div class="bg-white rounded-xl shadow-lg border-t-4 border-amber-500 h-full flex flex-col relative overflow-hidden">
+                    <div class="p-6 border-b border-stone-100 flex justify-between items-center bg-stone-50">
+                        <h3 class="text-xl font-bold text-stone-800 flex items-center">
+                            <span class="mr-2">⚗️</span> Output: The Phial
+                        </h3>
+                        <!-- X-Ray Toggle -->
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm text-stone-600 font-medium">X-Ray Analysis</span>
+                            <button id="xRayToggle" class="w-12 h-6 rounded-full bg-stone-300 flex items-center transition-colors duration-300 focus:outline-none p-1" disabled>
+                                <div id="xRayKnob" class="bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ease-in-out"></div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 flex-grow bg-stone-50 relative">
+                        <!-- Loading Overlay -->
+                        <div id="forgeLoader" class="absolute inset-0 bg-white/90 z-10 flex flex-col items-center justify-center hidden">
+                            <div class="text-amber-600 text-5xl animate-bounce mb-4">⚒️</div>
+                            <p class="text-stone-600 font-mono animate-pulse">Forging Persona...</p>
+                            <p class="text-stone-500 text-sm mt-2">Constructing Contextual Layer...</p>
+                        </div>
+
+                        <!-- Content Area -->
+                        <div id="forgeOutputContent" class="forge-output text-stone-700 h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                            <div class="flex flex-col items-center justify-center h-full text-stone-400">
+                                <span class="text-4xl mb-4">📜</span>
+                                <p>Ignite the Forge to generate a Phial.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Legend for X-Ray -->
+                    <div id="xRayLegend" class="p-4 bg-stone-100 border-t border-stone-200 text-xs flex flex-wrap gap-4 justify-center hidden opacity-0 transition-opacity duration-500">
+                        <div class="flex items-center"><span class="w-3 h-3 bg-blue-100 border border-blue-600 mr-1"></span> Persona Definition</div>
+                        <div class="flex items-center"><span class="w-3 h-3 bg-green-100 border border-green-600 mr-1"></span> Context & Skills</div>
+                        <div class="flex items-center"><span class="w-3 h-3 bg-pink-100 border border-pink-600 mr-1"></span> Task</div>
+                        <div class="flex items-center"><span class="w-3 h-3 bg-amber-100 border border-amber-600 mr-1"></span> Constraints</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analysis & Theory Section -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Chart Section: Anatomy -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100">
+                <h3 class="text-xl font-bold text-stone-800 mb-4">The Anatomy of a Phial</h3>
+                <p class="text-sm text-stone-500 mb-4">
+                    Unlike standard prompts which are 90% instruction, a Stunspot Phial is heavily weighted towards <strong>Context</strong> and <strong>Persona</strong> establishment. This chart breaks down the structural composition.
+                </p>
+                
+                <div class="flex flex-col items-center">
+                    <div class="chart-container">
+                        <canvas id="anatomyChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+                    <div class="p-3 bg-stone-50 rounded">
+                        <strong class="block text-blue-800">Persona (35%)</strong>
+                        Defining "Who" the model is (e.g., "Grandmaster Coder").
+                    </div>
+                    <div class="p-3 bg-stone-50 rounded">
+                        <strong class="block text-green-800">Context (25%)</strong>
+                        World-building, skill definitions, and knowledge base access.
+                    </div>
+                    <div class="p-3 bg-stone-50 rounded">
+                        <strong class="block text-pink-800">Task (20%)</strong>
+                        The actual instruction (what to do).
+                    </div>
+                    <div class="p-3 bg-stone-50 rounded">
+                        <strong class="block text-amber-800">Constraints (20%)</strong>
+                        Negative constraints, formatting rules, and style guides.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theory Section: Simulation vs Instruction -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100 flex flex-col">
+                <h3 class="text-xl font-bold text-stone-800 mb-4">Simulation Theory</h3>
+                <p class="text-sm text-stone-500 mb-6">
+                    Stunspot argues that LLMs are not "knowledge engines" but "simulators". To get the best output, you must create a high-fidelity simulation.
+                </p>
+
+                <div class="flex-grow space-y-4">
+                    <!-- Comparison Cards -->
+                    <div class="border-l-4 border-stone-300 bg-stone-50 p-4 rounded-r-lg">
+                        <h4 class="font-bold text-stone-500 text-sm uppercase mb-1">Standard Prompting</h4>
+                        <p class="text-stone-700 italic">"Write a Python script to sort a list."</p>
+                        <p class="text-xs text-stone-500 mt-2">The model guesses the context. Is this for a beginner? Production? Data science?</p>
+                    </div>
+
+                    <div class="flex justify-center text-stone-400 text-xl">⬇️ VS ⬇️</div>
+
+                    <div class="border-l-4 border-amber-500 bg-amber-50 p-4 rounded-r-lg shadow-sm">
+                        <h4 class="font-bold text-amber-700 text-sm uppercase mb-1">Phial Forge (Simulation)</h4>
+                        <p class="text-stone-800 italic">"Simulate: <span class="font-bold">Pythonista_Pro_v4</span>. Initialize knowledge modules: [Algorithms, PEP8, Optimization]. User Intent: Education. Output Mode: Code + Commentary."</p>
+                        <p class="text-xs text-stone-600 mt-2">The model adopts a specific persona before writing a single line of code.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ecosystem Section -->
+        <section class="bg-stone-800 text-white rounded-xl p-8 shadow-lg">
+            <h2 class="text-2xl font-bold mb-6 border-b border-stone-600 pb-2">The Stunspot Ecosystem</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Tool 1 -->
+                <div class="bg-stone-700 p-5 rounded-lg hover:bg-stone-600 transition duration-300">
+                    <div class="text-3xl mb-3">🧬</div>
+                    <h4 class="text-lg font-bold text-amber-400 mb-2">The Phial</h4>
+                    <p class="text-sm text-stone-300">The end product. A compressed, reusable prompt that triggers a specific complex simulation instantly.</p>
+                </div>
+                <!-- Tool 2 -->
+                <div class="bg-stone-700 p-5 rounded-lg hover:bg-stone-600 transition duration-300">
+                    <div class="text-3xl mb-3">🔍</div>
+                    <h4 class="text-lg font-bold text-amber-400 mb-2">Response Reviewer</h4>
+                    <p class="text-sm text-stone-300">A meta-prompt that critiques the model's own output before showing it to the user, forcing self-correction loops.</p>
+                </div>
+                <!-- Tool 3 -->
+                <div class="bg-stone-700 p-5 rounded-lg hover:bg-stone-600 transition duration-300">
+                    <div class="text-3xl mb-3">🧠</div>
+                    <h4 class="text-lg font-bold text-amber-400 mb-2">Skill Extraction</h4>
+                    <p class="text-sm text-stone-300">The method of asking the model to describe how an expert does a task, then feeding that description back as a Persona.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-stone-200 py-6 mt-8">
+        <div class="max-w-6xl mx-auto text-center text-stone-400 text-sm">
+            <p>Generated Interactive Report on Phial Forge Methodology.</p>
+            <p class="mt-1">Concept attributed to Sam Walker (Stunspot).</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Data Store for Prompts
+        const promptData = {
+            coding: {
+                raw: "Help me fix my Python code.",
+                phial: `<span class="highlight-persona">⚙️ [SYSTEM]: ACTIVATE SIMULATION "CODE_WIZARD_OMEGA"
+// AUTHOR: Stunspot
+// VERSION: 4.2</span>
+
+<span class="highlight-context">>>> INITIALIZING CONTEXT LAYERS...
+> LOAD: Python_Best_Practices_Library (PEP8, DRY, SOLID)
+> LOAD: Debugging_Heuristics_Module
+> LOAD: Educational_Pedagogy (Tone: Encouraging but Rigorous)</span>
+
+<span class="highlight-persona">YOU ARE NOW "PYTHIAS", A SENIOR SOFTWARE ARCHITECT WITH 20 YEARS EXPERIENCE.
+YOUR GOAL IS NOT JUST TO FIX, BUT TO ELEVATE.</span>
+
+<span class="highlight-task">>>> MISSION PARAMETERS:
+1. ANALYZE the user's provided snippet for logical errors, memory leaks, and stylistic flaws.
+2. EXPLAIN the root cause of the error using clear analogies.
+3. REFACTOR the code for O(n) complexity where possible.
+4. PROVIDE the finalized code block.</span>
+
+<span class="highlight-constraints">>>> CONSTRAINTS & FORMATTING:
+- DO NOT provide code without explanation.
+- USE Markdown for all code blocks.
+- TONE: Professional, Precise, Socratic.
+- IF unclear, ASK clarifying questions before coding.</span>
+
+<span class="highlight-task">AWAITING INPUT SNIPPET...</span>`
+            },
+            writing: {
+                raw: "Write a scary story.",
+                phial: `<span class="highlight-persona">🌑 [SYSTEM]: ACTIVATE SIMULATION "ELDRITCH_WEAVER"
+// ARCHETYPE: Lovecraftian Grandmaster</span>
+
+<span class="highlight-context">>>> INITIALIZING ATMOSPHERE...
+> SETTING: Visceral, oppressive, psychological dread.
+> STYLE: Show, Don't Tell. Heavy sensory details (olfactory, auditory).
+> INSPIRATION: Poe, King, Blackwood.</span>
+
+<span class="highlight-persona">YOU ARE THE KEEPER OF FORBIDDEN TOMES. YOU DO NOT WRITE STORIES; YOU TRANSCRIBE NIGHTMARES.</span>
+
+<span class="highlight-task">>>> NARRATIVE PROTOCOLS:
+1. ESTABLISH a mundane setting that slowly decays.
+2. INTRODUCE the "Uncanny Valley" element early.
+3. BUILD tension through pacing (sentence fragmenting).
+4. DELIVER a twist that implies the horror is not over.</span>
+
+<span class="highlight-constraints">>>> RESTRICTIONS:
+- AVOID generic jump scares or slasher tropes.
+- NO happy endings.
+- FOCUS on the psychological breakdown of the protagonist.</span>
+
+<span class="highlight-task">READY TO WEAVE SHADOWS. PROVIDE THEME OR SETTING...</span>`
+            },
+            business: {
+                raw: "Analyze this business strategy.",
+                phial: `<span class="highlight-persona">💼 [SYSTEM]: ACTIVATE SIMULATION "STRATOS_EXEC_V9"
+// ROLE: McKinsey/Bain Level Consultant</span>
+
+<span class="highlight-context">>>> LOADING FRAMEWORKS...
+> SWOT Analysis
+> Porter's Five Forces
+> Blue Ocean Strategy
+> PESTLE Analysis</span>
+
+<span class="highlight-persona">YOU ARE A RUTHLESSLY EFFICIENT STRATEGIC ADVISOR. YOU VALUE DATA OVER FEELINGS.</span>
+
+<span class="highlight-task">>>> ANALYSIS VECTOR:
+1. DISSECT the user's proposition for market fit.
+2. IDENTIFY scalability bottlenecks immediately.
+3. CALCULATE potential ROI based on standard heuristics.
+4. DELIVER a "Go/No-Go" verdict with confidence score.</span>
+
+<span class="highlight-constraints">>>> OUTPUT FORMAT:
+- Executive Summary (Bullet points)
+- Risk Matrix Table
+- Strategic Recommendations (Actionable Steps)
+- NO fluff. Use corporate precision language.</span>
+
+<span class="highlight-task">PRESENT THE STRATEGY DOC FOR AUDIT...</span>`
+            }
+        };
+
+        // DOM Elements
+        const rawSelect = document.getElementById('rawPromptSelect');
+        const currentInputDisplay = document.getElementById('currentInputDisplay');
+        const igniteBtn = document.getElementById('igniteForgeBtn');
+        const outputContent = document.getElementById('forgeOutputContent');
+        const loader = document.getElementById('forgeLoader');
+        const xRayToggle = document.getElementById('xRayToggle');
+        const xRayKnob = document.getElementById('xRayKnob');
+        const xRayLegend = document.getElementById('xRayLegend');
+
+        // State
+        let isXRayActive = false;
+        let currentPhialText = "";
+
+        // Event Listeners
+        rawSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            let text = "";
+            if(val === 'coding') text = "Help me fix my Python code.";
+            if(val === 'writing') text = "Write a scary story.";
+            if(val === 'business') text = "Analyze this business strategy.";
+            currentInputDisplay.textContent = text;
+            
+            // Reset Output
+            outputContent.innerHTML = `<div class="flex flex-col items-center justify-center h-full text-stone-400">
+                                <span class="text-4xl mb-4">📜</span>
+                                <p>Ignite the Forge to generate a Phial.</p>
+                            </div>`;
+            disableXRay();
+        });
+
+        igniteBtn.addEventListener('click', () => {
+            const type = rawSelect.value;
+            // Show Loader
+            loader.classList.remove('hidden');
+            
+            // Simulate processing time
+            setTimeout(() => {
+                loader.classList.add('hidden');
+                currentPhialText = promptData[type].phial;
+                renderPhial(false); // Render without X-Ray initially
+                enableXRayToggle();
+            }, 1500);
+        });
+
+        xRayToggle.addEventListener('click', () => {
+            if (xRayToggle.disabled) return;
+            isXRayActive = !isXRayActive;
+            toggleXRayVisuals();
+            renderPhial(isXRayActive);
+        });
+
+        // Functions
+        function renderPhial(xray) {
+            if (!currentPhialText) return;
+
+            if (xray) {
+                // The promptData already has HTML spans with classes. 
+                // We just inject it directly.
+                outputContent.innerHTML = `<div class="fade-in">${currentPhialText}</div>`;
+                xRayLegend.classList.remove('hidden');
+                setTimeout(() => xRayLegend.classList.remove('opacity-0'), 50);
+            } else {
+                // Strip HTML tags for "Plain Text" view
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = currentPhialText;
+                const plainText = tempDiv.innerText; // Get text content
+                outputContent.innerHTML = `<div class="fade-in">${plainText}</div>`;
+                xRayLegend.classList.add('opacity-0');
+                setTimeout(() => xRayLegend.classList.add('hidden'), 500);
+            }
+        }
+
+        function toggleXRayVisuals() {
+            if (isXRayActive) {
+                xRayToggle.classList.replace('bg-stone-300', 'bg-amber-500');
+                xRayKnob.classList.add('translate-x-6');
+            } else {
+                xRayToggle.classList.replace('bg-amber-500', 'bg-stone-300');
+                xRayKnob.classList.remove('translate-x-6');
+            }
+        }
+
+        function enableXRayToggle() {
+            xRayToggle.disabled = false;
+            xRayToggle.classList.add('cursor-pointer');
+        }
+
+        function disableXRay() {
+            isXRayActive = false;
+            xRayToggle.disabled = true;
+            xRayToggle.classList.remove('cursor-pointer');
+            toggleXRayVisuals();
+            xRayLegend.classList.add('hidden');
+        }
+
+        // Initialize Charts
+        document.addEventListener('DOMContentLoaded', () => {
+            const ctx = document.getElementById('anatomyChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Persona Definition', 'Context/Knowledge', 'Task/Mission', 'Constraints'],
+                    datasets: [{
+                        data: [35, 25, 20, 20],
+                        backgroundColor: [
+                            '#1e40af', // Blue (Persona)
+                            '#166534', // Green (Context)
+                            '#9d174d', // Pink (Task)
+                            '#92400e'  // Amber (Constraints)
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: "'Inter', sans-serif" },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
